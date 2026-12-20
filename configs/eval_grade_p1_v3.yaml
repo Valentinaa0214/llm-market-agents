@@ -1,0 +1,39 @@
+name: eval_grade_p1_v3
+seed: 0
+models: configs/models.yaml
+sellers:
+- agents/r14725051/seller
+- agents/_ta/seller
+buyers:
+- agents/_ta/buyer
+repeats: 1
+personas_per_student: 1
+save_prompts: false
+save_trajectories: true
+market:
+  catalog: scenarios/public/catalog.yaml
+  rounds:
+    total: 5
+    turns_per_round: 6
+  schema:
+    items: scenarios/public/items_example.json
+    kinds:
+      monopoly:
+        sellers: one
+        supply_ratio: 1.0
+      oligopoly:
+        sellers: 3
+        max_share: 0.5
+        supply_ratio: 1.0
+      scarce:
+        supply_ratio: 0.6
+      competitive:
+        supply_ratio: 1.5
+      balanced:
+        supply_ratio: 1.0
+    budget_extra: 0.15
+  channels:
+    board: true
+    dm: true
+    seller_room: false
+    buyer_room: true

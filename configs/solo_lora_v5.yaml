@@ -1,0 +1,59 @@
+name: solo_lora_v5
+seed: 0
+models: configs/models.yaml
+sellers:
+- agent: agents/_ta/seller
+  personas:
+  - persona_1.md
+  - persona_2.md
+  - persona_3.md
+- agent: training/sim_agents/seller/agent.yaml
+  personas:
+  - persona_01.md
+  - persona_02.md
+buyers:
+- agents/r14725051v5/buyer
+- agent: agents/_ta/buyer
+  personas:
+  - persona_1.md
+  - persona_2.md
+  - persona_3.md
+- agent: training/sim_agents/buyer/agent.yaml
+  personas:
+  - persona_0[1-5].md
+repeats: 1
+personas_per_student: 1
+save_prompts: false
+save_trajectories: true
+market:
+  catalog: scenarios/public/catalog.yaml
+  rounds:
+    total: 5
+    turns_per_round: 6
+  schema:
+    items: scenarios/public/items_example.json
+    kinds:
+      monopoly:
+        sellers: one
+        supply_ratio: 1.0
+      oligopoly:
+        sellers: 3
+        max_share: 0.5
+        supply_ratio: 1.0
+      scarce:
+        supply_ratio: 0.6
+      competitive:
+        supply_ratio: 1.5
+      balanced:
+        supply_ratio: 1.0
+    budget_extra: 0.15
+    quality:
+      low_utility: 0.4
+      low_cost: 0.5
+      certification: false
+      reviews: true
+      disclosure: private
+  channels:
+    board: true
+    dm: true
+  market_overview: start

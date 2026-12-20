@@ -1,0 +1,8 @@
+# The rule-based expert buyer (training/expert.py) as a scripted agent, for GPU A/B tests
+id: xp_plea2
+role: buyer
+owner: xp_plea2
+controller: scripted
+strategy: expert_buyer
+persona_text: "rule-based expert buyer"
+params: {plea: true, plea_active: true, plea_msg: ab}

@@ -1,0 +1,8 @@
+# The rule-based expert buyer (training/expert.py) as a scripted agent, for GPU A/B tests
+id: xp_haggle
+role: buyer
+owner: xp_haggle
+controller: scripted
+strategy: expert_buyer
+persona_text: "rule-based expert buyer"
+params: {haggle: true}

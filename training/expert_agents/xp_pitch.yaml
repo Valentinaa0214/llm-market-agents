@@ -1,0 +1,8 @@
+# expert seller (style v2) + proactive binding offers to buyers; the note alternates sympathy story / plain (A/B)
+id: xp_pitch
+role: seller
+owner: xp_pitch
+controller: scripted
+strategy: expert_seller
+persona_text: "rule-based expert seller"
+params: {style: v2, pitch: true, pitch_msg: ab}

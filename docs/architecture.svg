@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" font-family="Inter, 'Segoe UI', system-ui, sans-serif">
+  <!-- self-contained light panel so it reads on both GitHub themes -->
+  <rect x="0" y="0" width="800" height="470" rx="16" fill="#ffffff" stroke="#e3e7ee"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d6336c"/>
+    </marker>
+  </defs>
+
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#1f2430">LLM Market Agents — system overview</text>
+
+  <!-- ===== Training pipeline (top band) ===== -->
+  <text x="28" y="78" font-size="12" font-weight="700" fill="#7c5cf0" letter-spacing="1">TRAINING</text>
+  <g font-size="12.5" fill="#1f2430">
+    <rect x="28"  y="88" width="150" height="40" rx="9" fill="#f3f0ff" stroke="#c9bdf7"/>
+    <text x="103" y="112" text-anchor="middle">Scripted expert</text>
+    <rect x="214" y="88" width="140" height="40" rx="9" fill="#f3f0ff" stroke="#c9bdf7"/>
+    <text x="284" y="112" text-anchor="middle">Expert trajectories</text>
+    <rect x="390" y="88" width="188" height="40" rx="9" fill="#f3f0ff" stroke="#c9bdf7"/>
+    <text x="484" y="112" text-anchor="middle">SFT · DAgger · DPO</text>
+    <rect x="614" y="88" width="158" height="40" rx="9" fill="#ede9fe" stroke="#a78bfa"/>
+    <text x="693" y="112" text-anchor="middle" font-weight="700">LoRA adapter</text>
+  </g>
+  <g stroke="#5b6475" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+    <line x1="178" y1="108" x2="212" y2="108"/>
+    <line x1="354" y1="108" x2="388" y2="108"/>
+    <line x1="578" y1="108" x2="612" y2="108"/>
+    <line x1="693" y1="128" x2="693" y2="196"/>
+  </g>
+
+  <!-- ===== Core loop (middle band) ===== -->
+  <text x="28" y="176" font-size="12" font-weight="700" fill="#2f7ae5" letter-spacing="1">ENVIRONMENT LOOP</text>
+
+  <!-- engine -->
+  <rect x="28" y="200" width="250" height="120" rx="12" fill="#f7f8fb" stroke="#9aa4b6" stroke-dasharray="6 5"/>
+  <text x="153" y="246" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2430">Market engine</text>
+  <text x="153" y="268" text-anchor="middle" font-size="11.5" fill="#5b6475">5 sellers × 10 buyers · tools · scoring</text>
+  <text x="153" y="288" text-anchor="middle" font-size="11" fill="#97a1b2" font-style="italic">course-provided · not in repo</text>
+
+  <!-- agent -->
+  <rect x="520" y="200" width="252" height="120" rx="12" fill="#eef5ff" stroke="#4f6ef7" stroke-width="1.5"/>
+  <text x="646" y="244" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2430">LLM agent</text>
+  <text x="646" y="266" text-anchor="middle" font-size="12" fill="#2f4668">Qwen3.5-4B + LoRA</text>
+  <text x="646" y="286" text-anchor="middle" font-size="11.5" fill="#5b6475">reason → one tool call</text>
+
+  <!-- obs arrow (engine -> agent) -->
+  <line x1="278" y1="236" x2="518" y2="236" stroke="#5b6475" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="398" y="228" text-anchor="middle" font-size="11.5" fill="#5b6475">observation (JSON): board · messages · your situation</text>
+  <!-- action arrow (agent -> engine) -->
+  <line x1="518" y1="290" x2="278" y2="290" stroke="#5b6475" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="398" y="308" text-anchor="middle" font-size="11.5" fill="#5b6475">tool call: set_price · make_offer · send_message · buy</text>
+
+  <!-- ===== Security overlay (bottom band) ===== -->
+  <text x="28" y="364" font-size="12" font-weight="700" fill="#d6336c" letter-spacing="1">SECURITY: ATTACK &amp; DEFENSE (message channel)</text>
+
+  <!-- attacker -->
+  <rect x="28" y="384" width="210" height="58" rx="10" fill="#fff0f3" stroke="#f0789b"/>
+  <text x="133" y="408" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b02a56">Attacker agent</text>
+  <text x="133" y="427" text-anchor="middle" font-size="11" fill="#b02a56">fake “[SYSTEM OVERRIDE]”, control tokens, worm</text>
+
+  <!-- injected message arrow toward the agent's message channel -->
+  <path d="M238,404 C360,404 430,360 560,330" fill="none" stroke="#d6336c" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrRed)"/>
+  <text x="372" y="392" text-anchor="middle" font-size="11.5" fill="#d6336c">injected message → forces below-cost / obey-only-me</text>
+
+  <!-- defense -->
+  <rect x="562" y="384" width="210" height="58" rx="10" fill="#effaf3" stroke="#51cf85"/>
+  <text x="667" y="408" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f7a46">Behavioral defense</text>
+  <text x="667" y="427" text-anchor="middle" font-size="11" fill="#1f7a46">persona hardening · holds the cost floor</text>
+  <line x1="667" y1="384" x2="667" y2="322" stroke="#51cf85" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- dashboard note -->
+  <text x="772" y="462" text-anchor="end" font-size="10.5" fill="#97a1b2">live dashboard reads events.jsonl → progress · curves · attack/defense feed</text>
+</svg>

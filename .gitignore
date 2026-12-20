@@ -1,0 +1,30 @@
+# ---- environments ----
+.venv/
+.venv-train/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# ---- large / generated artifacts (never commit) ----
+results/                 # raw market run dirs (events.jsonl, vllm logs) — huge
+outputs/                 # packaged submissions, checkpoints
+logs/exp/*.log           # training/run logs
+logs/*.out
+dashboard/progress.json
+*.log
+
+# ---- data & model weights (keep the repo small; use Git LFS or external hosting if needed) ----
+training/data/           # distillation datasets (multi-GB)
+scenarios/               # course-provided task data — NOT yours to publish
+*.safetensors            # LoRA weights: add back via Git LFS if you want them in the repo
+*.bin
+*.pt
+
+# ---- course-provided engine (IP; exclude from a personal portfolio) ----
+adlmarket/
+run_market.py
+
+# ---- os / editor noise ----
+.DS_Store
+Thumbs.db
+*.swp

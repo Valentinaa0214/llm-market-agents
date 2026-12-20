@@ -1,0 +1,8 @@
+# The rule-based expert seller (training/expert.py, style v2 = the strategy seller_v2 was distilled from), for GPU A/B tests
+id: xp_seller
+role: seller
+owner: xp_seller
+controller: scripted
+strategy: expert_seller
+persona_text: "rule-based expert seller"
+params: {style: v2}

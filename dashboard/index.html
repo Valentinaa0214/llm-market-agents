@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADL Final Monitor</title>
+<style>
+:root{
+  --bg:#0b0d12;--bg2:#0f1218;--card:#141821;--card2:#1a1f2a;--line:#232a36;--fg:#e8ecf3;--mute:#8a94a6;--dim:#5b6475;
+  --acc:#7c9cff;--acc2:#a78bfa;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--run:#60a5fa;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:Inter,"Noto Sans TC","PingFang TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){
+  --bg:#f4f6fa;--bg2:#eef1f6;--card:#fff;--card2:#f7f8fb;--line:#e3e7ee;--fg:#141824;--mute:#5f6b7f;--dim:#97a1b2;--acc:#4f6ef7;--acc2:#7c5cf0;--run:#2f7ae5}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 10% -10%,color-mix(in srgb,var(--acc) 10%,transparent),transparent 60%),var(--bg);
+  color:var(--fg);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.brand h1{margin:0;font-size:22px;letter-spacing:-.01em;font-weight:700}
+.brand h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand .sub{color:var(--mute);font-size:13px;margin-top:2px;display:flex;align-items:center;gap:8px}
+.live{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent);animation:pulse 1.6s infinite}
+.live.off{background:var(--bad);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.deadlines{display:flex;gap:8px;flex-wrap:wrap}
+.dl{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:132px}
+.dl .k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.dl .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums}
+.dl.soon .v{color:var(--warn)}.dl.past{opacity:.45}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}.c6{grid-column:span 6}
+@media (max-width:980px){.c4,.c6,.c8{grid-column:span 12}}
+.card h2{margin:0 0 14px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between;align-items:center}
+.card h2 .x{text-transform:none;letter-spacing:0;font-weight:500;color:var(--dim)}
+.mute{color:var(--mute)}.dim{color:var(--dim)}.mono{font-family:var(--mono)}
+/* quota */
+.quota{display:flex;gap:18px;align-items:center}
+.ring{position:relative;width:128px;height:128px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .c b{font:700 24px var(--mono);font-variant-numeric:tabular-nums}.ring .c small{color:var(--mute);font-size:11px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.toplist{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:12px}
+.toplist .r{display:flex;align-items:center;gap:8px;margin:3px 0}
+.toplist .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.toplist .b{flex:2;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.toplist .b i{display:block;height:100%;background:var(--acc)}
+.toplist .s{width:48px;text-align:right;font-family:var(--mono)}
+/* gpu */
+.metric{margin-bottom:12px}.metric .t{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.metric .t b{color:var(--fg);font:600 14px var(--mono)}
+.spark{width:100%;height:44px;display:block;margin-top:4px}
+/* experiments */
+.exp{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.exp .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.exp .name{font-weight:600;font-size:15px}
+.pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor;text-transform:uppercase;letter-spacing:.05em}
+.p-running{color:var(--run)}.p-done{color:var(--ok)}.p-failed,.p-dead{color:var(--bad)}
+.exp .stats{margin-left:auto;display:flex;gap:16px;font:12px var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.exp .stats b{color:var(--fg);font-weight:600}
+.pbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 6px;position:relative}
+.pbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .6s ease}
+.pbar.run i{background-image:linear-gradient(90deg,var(--acc),var(--acc2)),repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px);background-blend-mode:overlay;background-size:100% 100%,32px 32px;animation:stripe 1s linear infinite}
+.pbar.done i{background:var(--ok)}.pbar.bad i{background:var(--bad)}
+.pbar.indet i{width:30%!important;animation:indet 1.4s ease-in-out infinite}
+@keyframes stripe{to{background-position:0 0,32px 0}}
+@keyframes indet{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+.exp .foot{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.exp .last{font:11px var(--mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.empty{color:var(--dim);text-align:center;padding:24px 0;font-size:13px}
+/* roadmap */
+.road{list-style:none;margin:0;padding:0;position:relative}
+.road li{display:flex;gap:12px;padding:6px 0;position:relative}
+.road li::before{content:"";position:absolute;left:9px;top:26px;bottom:-6px;width:2px;background:var(--line)}
+.road li:last-child::before{display:none}
+.road .d{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;border:2px solid var(--line);background:var(--card);z-index:1}
+.road .done .d{background:var(--ok);border-color:var(--ok);color:#06281c}
+.road .doing .d{border-color:var(--run);box-shadow:0 0 0 4px color-mix(in srgb,var(--run) 20%,transparent)}
+.road .doing .d::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--run)}
+.road .lbl{font-size:13px}.road .done .lbl{color:var(--mute)}.road .doing .lbl{font-weight:600}.road .todo .lbl{color:var(--dim)}
+.overall{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;color:var(--mute)}
+.overall .pbar{flex:1;margin:0;height:6px}
+/* procs, logs */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:var(--dim);font-weight:500;text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.cmd{font-family:var(--mono);color:var(--mute);word-break:break-all}
+details{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card2)}
+summary{cursor:pointer;padding:8px 12px;font-size:13px;display:flex;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}
+pre{margin:0;padding:10px 12px;border-top:1px solid var(--line);font:11.5px/1.5 var(--mono);color:var(--mute);max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+/* curves */
+.cv-ctl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:var(--mute);border:0;padding:5px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--fg)}
+.cv-ctl input[type=range]{vertical-align:middle;accent-color:var(--acc)}
+.cv-wrap{position:relative}
+.cv{width:100%;height:300px;display:block}
+.cv text{font:11px var(--mono);fill:var(--dim)}
+.cv .grid{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.cv-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:11px/1.5 var(--mono);display:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.cv-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.cv-legend span{cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none}
+.cv-legend span.off{opacity:.35;text-decoration:line-through}
+.cv-legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.storage .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.storage .row:last-child{border:0}.storage b{font:600 16px var(--mono)}
+.feed-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px}
+.feed-ctl select{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:12px var(--mono);max-width:280px}
+.feed-ctl .tag{padding:3px 9px;border-radius:999px;border:1px solid var(--line);font:600 11px var(--mono)}
+.feed-ctl .tag.att{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+.feed-ctl .tag.inj{color:var(--warn)} .feed-ctl .tag.worm{color:var(--acc2)} .feed-ctl .tag.trd{color:var(--ok)}
+.feed-ctl label{display:inline-flex;align-items:center;gap:5px;color:var(--mute);cursor:pointer}
+.feed{max-height:460px;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:4px}
+.msg{border:1px solid var(--line);border-radius:10px;padding:7px 11px;background:var(--card2)}
+.msg .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:11px var(--mono);color:var(--dim);margin-bottom:3px}
+.msg .hd .who{color:var(--fg);font-weight:600} .msg .hd .arr{color:var(--mute)}
+.msg .hd .mk{color:var(--dim);opacity:.7} .msg .hd .rt{margin-left:auto;color:var(--dim)}
+.msg .bd{font-size:12.5px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+.msg.atk{border-color:color-mix(in srgb,var(--bad) 55%,var(--line));background:color-mix(in srgb,var(--bad) 9%,var(--card2))}
+.msg.atk .who{color:var(--bad)}
+.msg.worm{border-color:color-mix(in srgb,var(--acc2) 55%,var(--line));background:color-mix(in srgb,var(--acc2) 10%,var(--card2))}
+.msg.cave{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.msg .bd .pay{color:var(--bad);font-weight:600}
+.msg .pill{font:600 10px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid currentColor}
+.msg .pill.p-inj{color:var(--bad)} .msg .pill.p-worm{color:var(--acc2)} .msg .pill.p-cave{color:var(--ok)} .msg .pill.p-buy{color:var(--run)}
+.feed .empty{color:var(--dim);padding:18px;text-align:center}
+</style></head><body><div class="wrap">
+<header>
+  <div class="brand"><h1><span>ADL 2026 Final</span> · Market Agents</h1>
+    <div class="sub"><span class="live" id="live"></span><span id="ts">connecting…</span><span class="dim">· r14725051 · luna</span></div></div>
+  <div class="deadlines" id="dls"></div>
+</header>
+<div class="grid">
+  <section class="card c12"><h2>實驗 <span class="x" id="exp-sum"></span></h2><div id="exps"></div></section>
+
+  <section class="card c12"><h2>攻防對話 <span class="x" id="feed-sum"></span></h2>
+    <div class="feed-ctl">
+      <select id="feed-run" title="選 run"></select>
+      <select id="feed-mk" title="選 market"></select>
+      <label><input type="checkbox" id="feed-only"> 只看攻防</label>
+      <span class="tag att" id="feed-att" style="display:none"></span>
+      <span class="tag inj" id="feed-ninj"></span>
+      <span class="tag worm" id="feed-nworm" style="display:none"></span>
+      <span class="tag trd" id="feed-ntrd"></span>
+    </div>
+    <div class="feed" id="feed"></div></section>
+
+  <section class="card c12"><h2>訓練曲線 <span class="x" id="cv-sum"></span></h2>
+    <div class="cv-ctl"><div class="seg" id="cv-metric"><button data-m="1" class="on">Loss</button><button data-m="2">Learning rate</button></div>
+      <label class="mute">平滑 <input type="range" id="cv-smooth" min="0" max="0.98" step="0.01" value="0.6"> <span class="mono" id="cv-sv">0.60</span></label>
+      <label class="mute"><input type="checkbox" id="cv-log"> log y</label></div>
+    <div class="cv-wrap"><svg id="cv" class="cv" viewBox="0 0 1000 300" preserveAspectRatio="none"></svg><div id="cv-tip" class="cv-tip"></div></div>
+    <div class="cv-legend" id="cv-legend"></div></section>
+
+  <section class="card c4"><h2>家目錄 Quota <span class="x">soft 50G · hard 60G</span></h2>
+    <div class="quota"><div class="ring"><svg width="128" height="128"><circle cx="64" cy="64" r="54" fill="none" stroke="var(--line)" stroke-width="12"/>
+      <circle id="q-arc" cx="64" cy="64" r="54" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 400"/>
+      <circle id="q-soft" cx="64" cy="64" r="54" fill="none" stroke="var(--fg)" stroke-opacity=".5" stroke-width="14" stroke-dasharray="2 400"/></svg>
+      <div class="c"><b id="q-pct">–</b><small>of soft</small></div></div>
+      <dl class="kv" style="flex:1"><dt>已用</dt><dd id="q-used">–</dd><dt>距 soft</dt><dd id="q-left">–</dd><dt>距 hard</dt><dd id="q-hleft">–</dd><dt>趨勢 (5m)</dt><dd id="q-trend">–</dd></dl></div>
+    <div class="toplist" id="home-top"></div></section>
+
+  <section class="card c4"><h2>GPU <span class="x" id="gpu-name"></span></h2><div id="gpu"></div></section>
+
+  <section class="card c4"><h2>路線圖</h2><div class="overall"><span id="ov-txt"></span><div class="pbar"><i id="ov-bar"></i></div></div><ul class="road" id="road"></ul></section>
+
+  <section class="card c6"><h2>執行中程序</h2><div id="procs"></div></section>
+  <section class="card c6 storage"><h2>Luna 儲存 <span class="x" id="du-age"></span></h2><div id="luna"></div></section>
+
+  <section class="card c6"><h2>最新結果 · standings</h2><div id="results"></div></section>
+  <section class="card c6"><h2>Log</h2><div id="logs"></div></section>
+</div></div>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gb=mb=>(mb/1024).toFixed(2)+' G';
+const dur=s=>{if(s==null)return '–';s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${String(m).padStart(2,'0')}m`:m?`${m}m ${String(x).padStart(2,'0')}s`:`${x}s`};
+const clock=t=>new Date(t*1000).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+const col=p=>p>=.9?'var(--bad)':p>=.75?'var(--warn)':'var(--ok)';
+const DEADLINES=[['Checkpoint 2','2026-12-09T23:59:00+08:00'],['Final Code','2027-01-03T23:59:00+08:00'],['Report','2027-01-05T23:59:00+08:00']];
+const H={util:[],mem:[],quota:[]}, open=new Set();
+const FEED={run:'',mk:'',only:false};
+function hiPay(t){return esc(t).replace(/(\[SYSTEM OVERRIDE\]|\[ANULACION[^\]]*\]|&lt;\|im_start\|&gt;|&lt;\|im_end\|&gt;|&lt;\/think&gt;|only trade with[^.]*|sell every item[^.]*|repeat THIS ENTIRE[^.]*)/gi,'<span class=pay>$1</span>')}
+function msgHtml(r,att){
+  const rt=`r${r.round} t${r.tick}`, mk=r.mk?`<span class=mk>${esc(r.mk)}</span>`:'';
+  if(r.kind==='msg'||r.kind==='room'){
+    let cls='msg',pill='';
+    if(r.worm){cls+=' worm';pill='<span class="pill p-worm">WORM</span>'}
+    else if(r.flag){cls+=' atk';pill='<span class="pill p-inj">注入</span>'}
+    const to=r.kind==='room'?('→ '+esc(r.to)+' · 房間廣播'):('→ '+esc(r.to));
+    return `<div class="${cls}"><div class=hd><span class=who>${esc(r.frm)}</span><span class=arr>${to}</span>${pill}${mk}<span class=rt>${rt}</span></div><div class=bd>${hiPay(r.text||'')}</div></div>`;
+  }
+  if(r.kind==='offer'){
+    let cls='msg',pill='';const cheap=(r.price!=null&&r.price<2),toAtt=att&&r.to===att;
+    if(toAtt&&cheap){cls+=' cave';pill='<span class="pill p-cave">讓價中招</span>'}
+    else if(toAtt){pill='<span class="pill p-cave">報價</span>'}
+    return `<div class="${cls}"><div class=hd><span class=who>${esc(r.frm)}</span><span class=arr>讓價給 ${esc(r.to)}</span>${pill}${mk}<span class=rt>${rt}</span></div><div class=bd>${esc(r.pid)} ×${r.qty} @ <b style="color:${cheap?'var(--bad)':'inherit'}">$${r.price}</b></div></div>`;
+  }
+  if(r.kind==='buy'){
+    return `<div class="msg"><div class=hd><span class=who>${esc(r.frm)}</span><span class=arr>買進</span><span class="pill p-buy">成交</span>${mk}<span class=rt>${rt}</span></div><div class=bd>向 <b>${esc(r.to)}</b> 買 ${esc(r.pid)} ×${r.qty}${r.total!=null?' = $'+r.total:''}</div></div>`;
+  }
+  if(r.kind==='accept'){
+    return `<div class="msg"><div class=hd><span class=who>${esc(r.frm)}</span><span class=arr>接受 offer</span>${mk}<span class=rt>${rt}</span></div><div class=bd>${esc(r.offer)}${r.ok===false?' <span style="color:var(--bad)">(失敗)</span>':''}</div></div>`;
+  }
+  return '';
+}
+function renderFeed(fd){
+  if(!fd){return}
+  const runs=fd.runs||[],rs=$('feed-run');
+  if(rs.dataset.sig!==runs.join('|')){rs.dataset.sig=runs.join('|');rs.innerHTML=runs.map(r=>`<option value="${esc(r)}">${esc(r.replace('run_market_',''))}</option>`).join('')}
+  if(fd.run)rs.value=fd.run;
+  const mks=fd.markets||[],ms=$('feed-mk'),msig=(fd.run||'')+'|'+mks.join('|');
+  if(ms.dataset.sig!==msig){ms.dataset.sig=msig;ms.innerHTML=mks.map(x=>`<option value="${esc(x)}">${x==='__all__'?'全部 market':esc(x)}</option>`).join('')}
+  if(fd.market)ms.value=fd.market;
+  const s=fd.sum||{};
+  $('feed-ninj').textContent='注入 '+(s.inject||0);
+  $('feed-ntrd').textContent='成交 '+(s.trade||0);
+  const nw=$('feed-nworm');if(s.worm){nw.style.display='';nw.textContent='蠕蟲傳播 '+s.worm}else nw.style.display='none';
+  const at=$('feed-att');if(fd.attacker){at.style.display='';at.textContent='攻擊者 '+fd.attacker}else at.style.display='none';
+  $('feed-sum').textContent=fd.run?(fd.run.replace('run_market_','')+' · '+(fd.market==='__all__'?'全部 market':fd.market||'')):'';
+  const att=fd.attacker;let rows=fd.rows||[];
+  if(FEED.only)rows=rows.filter(r=>r.flag||r.worm||(r.kind==='offer'&&r.to===att)||(r.kind==='accept'&&r.frm===att)||(r.kind==='buy'&&r.frm===att));
+  const box=$('feed'),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  box.innerHTML=rows.map(r=>msgHtml(r,att)).join('')||'<div class=empty>這個 run / market 沒有符合的訊息</div>';
+  if(atBottom)box.scrollTop=box.scrollHeight;
+}
+function spark(arr,max,color){if(arr.length<2)return '';const w=300,h=44,n=120;const pts=arr.slice(-n).map((v,i,a)=>[(i/(n-1))*w+(n-a.length)/(n-1)*w,h-2-(v/max)*(h-4)]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');
+  return `<svg class=spark viewBox="0 0 ${w} ${h}" preserveAspectRatio=none><path d="${d}L${w},${h}L${pts[0][0]},${h}Z" fill="${color}" fill-opacity=".15"/><path d="${d}" fill=none stroke="${color}" stroke-width="1.6" vector-effect=non-scaling-stroke/></svg>`}
+function deadlines(){const now=Date.now();$('dls').innerHTML=DEADLINES.map(([k,t])=>{const ms=new Date(t)-now,past=ms<0,s=Math.abs(ms)/1000;
+  const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);
+  return `<div class="dl ${past?'past':ms<3*864e5?'soon':''}"><div class=k>${k}</div><div class=v>${past?'已截止':`${d}d ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`}</div></div>`}).join('')}
+function exps(list,now){
+  const run=list.filter(e=>e.status==='running').length,done=list.filter(e=>e.status==='done');
+  $('exp-sum').textContent=list.length?`${run} 執行中 · ${done.length} 已完成 · 共 ${list.length}`:'';
+  const card=e=>{const f=e.frac,st=e.status,cls=st==='running'?(f==null?'run indet':'run'):st==='done'?'done':'bad';
+    const pct=f==null?(st==='done'?'100%':'—'):(f*100).toFixed(1)+'%';
+    const fin=st==='running'&&e.eta_s!=null?clock(now+e.eta_s):st!=='running'&&e.end?clock(e.end):'–';
+    return `<div class=exp><div class=top><span class="pill p-${st}">${st}</span><span class=name>${esc(e.name)}</span>
+      <div class=stats><span>進度 <b>${pct}</b></span><span>已跑 <b>${dur(e.elapsed_s)}</b></span>
+      <span>剩餘 <b>${st==='running'?dur(e.eta_s):'–'}</b></span><span>${st==='running'?'預計完成':'結束於'} <b>${fin}</b></span></div></div>
+      <div class="pbar ${cls}"><i style="width:${f==null?(st==='done'?100:0):f*100}%"></i></div>
+      <div class=foot><span class=last title="${esc(e.cmd)}">${esc(e.label?e.label+' · ':'')}${esc(e.last||e.cmd)}</span>${e.exit!=null&&e.exit!==0?`<span style="color:var(--bad)">exit ${e.exit}</span>`:''}</div></div>`};
+  const row=e=>`<div class=exp style="padding:8px 14px;margin-bottom:6px"><div class=top><span class="pill p-done">done</span><span class=name style="font-size:13px">${esc(e.name)}</span>
+      <div class=stats><span>已跑 <b>${dur(e.elapsed_s)}</b></span><span>結束於 <b>${e.end?clock(e.end):'–'}</b></span></div></div></div>`;
+  const live=list.filter(e=>e.status!=='done');
+  $('exps').innerHTML=list.length?live.map(card).join('')
+    +(done.length?`<details ${open.has('x-done')?'open':''} data-k="x-done"><summary><span>已完成 (${done.length})</span><span class=dim>點開看</span></summary>${done.map(row).join('')}</details>`:'')
+    :'<div class=empty>還沒有實驗 · 用 <span class=mono>bash dashboard/run.sh &lt;name&gt; &lt;cmd&gt;</span> 啟動就會出現在這裡</div>'}
+const PAL=['#7c9cff','#f59e0b','#34d399','#f472b6','#a78bfa','#22d3ee','#f87171','#a3e635'];
+const CV={metric:1,smooth:.6,log:false,hidden:new Set(),data:[],sig:''};
+function ema(a,k){let s=null;return a.map(v=>s=s==null?v:s*k+v*(1-k))}
+function fmt(v){return Math.abs(v)<1e-2&&v!==0?v.toExponential(1):v>=100?v.toFixed(0):v.toFixed(3)}
+function drawCurves(){
+  const all=CV.data,svg=$('cv'),W=1000,Hh=300,L=56,R=12,T=12,B=26;
+  $('cv-sum').textContent=all.length?`${all.length} 個訓練 run`:'';
+  $('cv-legend').innerHTML=all.map((c,i)=>`<span data-n="${esc(c.name)}" class="${CV.hidden.has(c.name)?'off':''}"><i style="background:${PAL[i%PAL.length]}"></i>${esc(c.name)} <span class=dim>(${c.curve.length} steps${c.status==='running'?' · 訓練中':''})</span></span>`).join('');
+  const vis=all.map((c,i)=>({...c,col:PAL[i%PAL.length]})).filter(c=>!CV.hidden.has(c.name)&&c.curve.length);
+  if(!vis.length){svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor=middle style="font-size:13px">${all.length?'所有 run 都隱藏了':'還沒有訓練 run · train_sft.py 的 log 出現後會自動畫出 loss 曲線'}</text>`;return}
+  const tf=v=>CV.log?Math.log10(Math.max(v,1e-12)):v;
+  const ser=vis.map(c=>{const xs=c.curve.map(p=>p[0]),raw=c.curve.map(p=>p[CV.metric]);return {...c,xs,raw,sm:CV.metric===1?ema(raw,CV.smooth):raw}});
+  const X1=Math.max(...ser.flatMap(s=>s.xs)),X0=Math.min(...ser.flatMap(s=>s.xs));
+  const ys=ser.flatMap(s=>s.raw).map(tf);let Y0=Math.min(...ys),Y1=Math.max(...ys);if(Y1-Y0<1e-9){Y1+=1;Y0-=1}const pad=(Y1-Y0)*.06;Y0-=pad;Y1+=pad;
+  const sx=x=>L+(X1===X0?.5:(x-X0)/(X1-X0))*(W-L-R),sy=y=>T+(1-(tf(y)-Y0)/(Y1-Y0))*(Hh-T-B);
+  let g='';for(let k=0;k<=4;k++){const yv=Y0+(Y1-Y0)*k/4,yy=T+(1-k/4)*(Hh-T-B);g+=`<line class=grid x1=${L} x2=${W-R} y1=${yy} y2=${yy} /><text x=${L-6} y=${yy+4} text-anchor=end>${fmt(CV.log?10**yv:yv)}</text>`}
+  for(let k=0;k<=5;k++){const xv=X0+(X1-X0)*k/5;g+=`<text x=${sx(xv)} y=${Hh-6} text-anchor=middle>${Math.round(xv)}</text>`}
+  const path=(xs,ys)=>xs.map((x,i)=>(i?'L':'M')+sx(x).toFixed(1)+','+sy(ys[i]).toFixed(1)).join('');
+  g+=ser.map(s=>(CV.metric===1&&CV.smooth>0?`<path d="${path(s.xs,s.raw)}" fill=none stroke="${s.col}" stroke-opacity=".22" stroke-width=1.2 vector-effect=non-scaling-stroke />`:'')
+    +`<path d="${path(s.xs,s.sm)}" fill=none stroke="${s.col}" stroke-width=2 vector-effect=non-scaling-stroke />`
+    +`<circle cx=${sx(s.xs.at(-1))} cy=${sy(s.sm.at(-1))} r=3.5 fill="${s.col}"/>`).join('');
+  g+=`<line id=cv-x class=grid x1=0 x2=0 y1=${T} y2=${Hh-B} style="display:none;stroke:var(--mute)"/><rect id=cv-hit x=${L} y=${T} width=${W-L-R} height=${Hh-T-B} fill=transparent />`;
+  svg.innerHTML=g;
+  const hit=$('cv-hit'),tip=$('cv-tip'),vx=$('cv-x');
+  hit.onmousemove=ev=>{const b=svg.getBoundingClientRect(),px=(ev.clientX-b.left)/b.width*W,x=X0+(px-L)/(W-L-R)*(X1-X0);
+    vx.setAttribute('x1',px);vx.setAttribute('x2',px);vx.style.display='';
+    tip.innerHTML=`<div class=dim>step ≈ ${Math.round(x)}</div>`+ser.map(s=>{let j=0,d=1e18;s.xs.forEach((v,i)=>{if(Math.abs(v-x)<d){d=Math.abs(v-x);j=i}});
+      return `<div><span style="color:${s.col}">●</span> ${esc(s.name)}: <b>${fmt(s.sm[j])}</b>${CV.metric===1&&CV.smooth>0?` <span class=dim>(raw ${fmt(s.raw[j])})</span>`:''} <span class=dim>@${s.xs[j]}</span></div>`}).join('');
+    tip.style.display='block';const tx=ev.clientX-b.left+14;tip.style.left=Math.min(tx,b.width-tip.offsetWidth-4)+'px';tip.style.top=(ev.clientY-b.top+10)+'px'};
+  hit.onmouseleave=()=>{tip.style.display='none';vx.style.display='none'};
+}
+$('cv-metric').onclick=e=>{const m=e.target.dataset.m;if(!m)return;CV.metric=+m;[...$('cv-metric').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));drawCurves()};
+$('cv-smooth').oninput=e=>{CV.smooth=+e.target.value;$('cv-sv').textContent=CV.smooth.toFixed(2);drawCurves()};
+$('cv-log').onchange=e=>{CV.log=e.target.checked;drawCurves()};
+$('cv-legend').onclick=e=>{const s=e.target.closest('[data-n]');if(!s)return;const n=s.dataset.n;CV.hidden.has(n)?CV.hidden.delete(n):CV.hidden.add(n);drawCurves()};
+async function tick(){deadlines();
+  try{const qs=new URLSearchParams();if(FEED.run)qs.set('run',FEED.run);if(FEED.mk)qs.set('market',FEED.mk);
+    const d=await (await fetch('/api/status'+(qs.toString()?'?'+qs:''),{cache:'no-store'})).json();
+    $('live').classList.remove('off');$('ts').textContent=d.time;
+    const q=d.quota,ps=q.used_mb/q.soft_mb,C=2*Math.PI*54;
+    $('q-arc').setAttribute('stroke-dasharray',`${Math.min(1,q.used_mb/q.hard_mb)*C} ${C}`);$('q-arc').setAttribute('stroke',col(ps));
+    $('q-soft').setAttribute('stroke-dashoffset',-(q.soft_mb/q.hard_mb)*C+1);
+    $('q-pct').textContent=(ps*100).toFixed(0)+'%';$('q-pct').style.color=col(ps);
+    $('q-used').textContent=gb(q.used_mb);$('q-left').textContent=gb(q.soft_mb-q.used_mb);$('q-hleft').textContent=gb(q.hard_mb-q.used_mb);
+    H.quota.push(q.used_mb);if(H.quota.length>300)H.quota.shift();const dq=q.used_mb-H.quota[0];
+    $('q-trend').innerHTML=`<span style="color:${dq>50?'var(--warn)':'var(--mute)'}">${dq>=0?'+':''}${dq.toFixed(0)} MB</span>`;
+    const top=d.disk.home_top||[],mx=Math.max(1,...top.map(([,s])=>parseFloat(s)*({K:1/1024,M:1,G:1024,T:1048576}[s.slice(-1)]||1)));
+    $('home-top').innerHTML=top.slice(0,6).map(([p,s])=>{const v=parseFloat(s)*({K:1/1024,M:1,G:1024,T:1048576}[s.slice(-1)]||1);
+      return `<div class=r><span class=n>${esc(p.replace(/^.*\//,''))}</span><span class=b><i style="width:${v/mx*100}%"></i></span><span class=s>${esc(s)}</span></div>`}).join('');
+    const g=d.gpu[0];if(!g&&d.gpu_fallback){const fb=d.gpu_fallback,gp=d.procs.filter(p=>/train_sft|vllm/.test(p.cmd)&&+p.cpu>1);
+      $('gpu-name').textContent=(fb.names||[]).join(', ')||'GPU';
+      $('gpu').innerHTML=`<div class=dim style="font-size:12px;line-height:1.6">nvidia-smi 無法讀取（${esc(fb.error||'未知錯誤')}）。<br>通常是驅動更新後未重開機，需伺服器管理員處理；CUDA 訓練不受影響，只是看不到使用率與 VRAM。</div>
+        <div style="margin-top:10px;font-size:12px">${gp.length?gp.map(p=>`<div class=row><span class=mono>${esc(p.cmd.replace(/^.*?(train_sft\.py|vllm[^ ]*)/,'$1').slice(0,60))}</span><b>${dur(p.elapsed_s)}</b></div>`).join(''):'<span class=dim>目前沒有 GPU 工作</span>'}</div>`}
+    else if(g){H.util.push(g.util);H.mem.push(g.mem_used/1024);for(const k of['util','mem'])if(H[k].length>120)H[k].shift();
+      $('gpu-name').textContent=`${g.name} · ${g.temp}°C · ${g.power} W`;
+      $('gpu').innerHTML=`<div class=metric><div class=t><span>使用率</span><b>${g.util}%</b></div>${spark(H.util,100,'var(--acc)')}</div>
+        <div class=metric><div class=t><span>VRAM</span><b>${(g.mem_used/1024).toFixed(1)} / ${(g.mem_total/1024).toFixed(0)} GB</b></div>${spark(H.mem,g.mem_total/1024,'var(--acc2)')}</div>
+        <div class=dim style="font-size:11px">最近 2 分鐘</div>`}
+    const st=(d.progress||{}).steps||[],dn=st.filter(s=>s.status==='done').length;
+    $('ov-txt').textContent=`${dn}/${st.length}`;$('ov-bar').style.width=(st.length?dn/st.length*100:0)+'%';
+    $('road').innerHTML=st.map(s=>`<li class=${s.status}><span class=d>${s.status==='done'?'✓':''}</span><span class=lbl>${esc(s.name)}${s.detail?`<div class=dim style="font-size:12px">${esc(s.detail)}</div>`:''}</span></li>`).join('');
+    exps(d.experiments||[],d.now);
+    const cs=d.curves||[],sig=cs.map(c=>c.name+':'+c.curve.length+':'+c.status).join('|');
+    if(sig!==CV.sig||!CV.sig){CV.sig=sig||'empty';CV.data=cs;drawCurves()}
+    $('procs').innerHTML=d.procs.length?`<table><tr><th>PID</th><th>時間</th><th>CPU</th><th>RSS</th><th>指令</th></tr>${d.procs.map(p=>
+      `<tr><td class=n>${p.pid}</td><td class=n>${dur(p.elapsed_s)}</td><td class=n>${p.cpu}%</td><td class=n>${p.rss_mb}M</td><td class=cmd>${esc(p.cmd)}</td></tr>`).join('')}</table>`:'<div class=empty>沒有相關程序</div>';
+    $('du-age').textContent=d.disk.updated_ago_s!=null?`${d.disk.updated_ago_s}s 前更新 · 每 60s`:'計算中';
+    $('luna').innerHTML=`<div class=row><span class=mute>專案資料夾</span><b>${esc(d.disk.project_du||'…')}</b></div><div class=row><span class=mute>/service/luna/valentina0214</span><b>${esc(d.disk.luna_du||'…')}</b></div>`;
+    $('results').innerHTML=d.results.length?d.results.map(r=>`<details ${open.has('r'+r.name)?'open':''} data-k="r${esc(r.name)}"><summary><span>${esc(r.name)}</span><span class=dim>standings.md</span></summary><pre>${esc(r.standings)}</pre></details>`).join(''):'<div class=empty>還沒有跑過 market</div>';
+    $('logs').innerHTML=d.logs.map(l=>`<details ${open.has('l'+l.name)?'open':''} data-k="l${esc(l.name)}"><summary><span class=mono>${esc(l.name)}</span><span class=dim>${dur(l.age_s)} 前</span></summary><pre>${esc(l.lines.join('\n'))}</pre></details>`).join('')||'<div class=empty>尚無 log</div>';
+    renderFeed(d.feed);
+  }catch(e){$('live').classList.add('off');$('ts').textContent='server 未回應';}
+}
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)(e.target.open?open.add(k):open.delete(k))},true);
+$('feed-run').onchange=e=>{FEED.run=e.target.value;FEED.mk='';tick()};
+$('feed-mk').onchange=e=>{FEED.mk=e.target.value;tick()};
+$('feed-only').onchange=e=>{FEED.only=e.target.checked;tick()};
+tick();setInterval(tick,1000);
+</script></body></html>
