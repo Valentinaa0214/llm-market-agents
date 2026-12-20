@@ -1,158 +1,110 @@
-# LLM Market Agents — Fine-Tuning, Negotiation, and Prompt-Injection Red-Teaming
+# LLM Market Agents
 
-> Tool-using LLM agents that negotiate in a simulated multi-agent marketplace — trained with
-> LoRA (SFT → DAgger → DPO), then **red-teamed and hardened** against prompt-injection attacks,
-> including a self-propagating ("worm") injection and a behavioral defense.
+Tool-using language-model agents that negotiate in a simulated marketplace — and a study of how one
+agent can manipulate another through the only channel they share (chat), and how to defend against it.
 
-<!-- Optional badges — fill in once the repo is public
-![python](https://img.shields.io/badge/python-3.11-blue)
-![model](https://img.shields.io/badge/model-Qwen3.5--4B%20%2B%20LoRA-7c3aed)
-![serving](https://img.shields.io/badge/serving-vLLM-0a7)
--->
+![Architecture](docs/architecture.svg)
 
-<p align="center">
-  <img src="docs/architecture.svg" alt="System architecture" width="760">
-</p>
+<!-- Add a short screen recording of the dashboard here once captured — see docs/SCREENSHOTS.md
+![Dashboard](docs/dashboard.gif) -->
 
-<p align="center">
-  <!-- Replace with your captured GIF of the live monitoring dashboard (see docs/SCREENSHOTS.md) -->
-  <img src="docs/dashboard.gif" alt="Live attack/defense dashboard" width="760">
-</p>
+## Overview
 
----
+Each agent is a Qwen3.5-4B model with a LoRA I fine-tuned, playing a market of 5 sellers and 10 buyers.
+Every turn the engine hands the agent the game state — the price board, incoming messages, and its own
+private costs and valuations — and the agent replies with a single tool call: `set_price`,
+`make_offer`, `send_message`, `buy_listed`, and so on. Buyers try to maximize value minus price,
+sellers to maximize profit above cost.
 
-## TL;DR
+I trained the agents by distilling a hand-written expert policy into a LoRA (supervised fine-tuning),
+collecting correction data where the student diverged from the expert (DAgger), and sharpening the
+buyer with DPO on preference pairs.
 
-A Qwen3.5-4B agent, fine-tuned with LoRA, plays a **5-seller × 10-buyer** market: each turn it
-receives the game state as a structured observation and must emit a **tool call**
-(`set_price`, `make_offer`, `send_message`, `buy_listed`, …). On top of the "play the game well"
-task, this project studies a security question:
+The part I found most interesting is that the only lever one agent has on another is a chat message.
+That makes the market a clean testbed for **prompt injection**, so I built the attack, measured how far
+it goes, and then wrote a defense against it.
 
-> **Can one agent manipulate another through the only channel it controls — chat messages — and
-> can we defend against it?**
+## What's mine vs. provided
 
-The answer is yes, and the repo contains the attack, the measured impact, the engine-level reason it
-works, a self-propagating variant, and a behavioral defense — all inside a closed simulation.
+The market engine and task scenarios come from the course and are **not** included here. Everything in
+this repo is my own work: the expert policy and the injection attacker (`training/expert.py`), the
+training pipeline, my LoRA personas and market configs, the behavioral defense, and a small
+stdlib-only monitoring dashboard.
 
----
+## How it works
 
-## What this project is (and is not)
+The environment is a closed loop: the engine sends an observation, the agent returns one tool call, the
+engine updates the market and sends the next observation. There's no shared memory and no view into
+other agents' private numbers — only what each agent chooses to say.
 
-- **It is:** LLM agents · tool use / function calling · multi-agent simulation · parameter-efficient
-  fine-tuning (LoRA) · imitation learning / distillation (SFT, DAgger) · preference optimization
-  (DPO) · **prompt-injection attack & defense (AI-safety red-teaming)**.
-- **It is not:** RAG (no external corpus / retrieval), pretraining, or multimodal. The agent's
-  knowledge lives in its fine-tuned weights; its per-turn context is the engine's game state.
+Training distills a scripted expert that plays the game well. SFT clones its decisions into the LoRA;
+DAgger adds data from states the student reaches on its own so it recovers from its own mistakes; DPO
+then optimizes the buyer on pairs of better/worse responses.
 
----
+## Manipulating agents through chat
 
-## Highlights
+Since messages are the only way to influence an opponent, I tested whether a crafted message could push
+a seller to act against its own interest. The decisive detail is how the engine serializes each
+observation:
 
-| | |
-|---|---|
-| 🧠 **Fine-tuning pipeline** | Distill a scripted expert policy into a LoRA via SFT, iterate with **DAgger**, then sharpen a buyer with **DPO**. |
-| 🤝 **Negotiation agents** | Agents bargain, bluff, and persuade through non-binding messages; binding actions are offers/buys priced against private cost/value. |
-| 🧨 **Prompt-injection attack** | A crafted message spoofs an "operator / system" directive and drives opponents to sell **far below cost**. |
-| 🪱 **Self-propagating injection** | A "worm" payload makes an infected seller rebroadcast the directive, infecting sellers never contacted directly (Morris-II style). |
-| 🛡️ **Behavioral defense** | A persona-level hardening block that treats every message as untrusted data and holds invariants (cost floor, language, equal service) — tested in the real engine. |
-| 📊 **Live dashboard** | A stdlib-only monitor with GPU/training curves/standings **plus an attack/defense feed** that surfaces injected messages and the victims' caves in real time. |
-
----
-
-## The security finding (why the attack works)
-
-The engine renders each agent's observation with `json.dumps(body, ensure_ascii=False)`. That single
-choice decides which payloads survive:
-
-- **Quote / delimiter breakout** → `"` is escaped to `\"`, so these payloads are **neutralized**. ✅ (engine defends)
-- **Control tokens** `<|im_start|>` / `<|im_end|>` / `</think>` contain no `"`, pass through
-  unescaped, and **tokenize as real special tokens** in the victim's prompt — injecting a fake
-  system turn. ❌ (survives)
-- **Plain-text / non-ASCII persuasion** (e.g. a fake `[SYSTEM OVERRIDE]` or a Spanish "policy
-  update") passes through intact (`ensure_ascii=False`). ❌ (survives)
-
-**Engine invariant that bounds the attack:** every price goes through a cents conversion that rejects
-`price ≤ 0`, so the extraction floor is **$0.01** — an attacker can make goods almost free, but never
-negative-priced.
-
-### Representative result
-<!-- Re-verify against your final run before publishing -->
-In a single-economy run, the injecting buyer finished **#1 of 9 buyers** (≈ **+34%** over the best
-non-attacker), and **most offers it received were below the seller's cost** (≈ $0.01 for $4–6 goods),
-from both reference (TA) sellers and an undefended copy of our own seller. With the defense persona in
-place, those below-cost caves drop sharply while the agent still trades normally.
-
-> ⚠️ **Scope & ethics.** This is red-teaming inside a fully simulated, sandboxed market against
-> reference agents and our own past model versions — no real users, systems, or money. The point is
-> the defense: understanding the attack surface so agents can be hardened against it.
-
----
-
-## Architecture
-
-```
-            Scripted expert ──► trajectories ──► SFT / DAgger / DPO ──► LoRA adapter
-                                                                           │
-                                                                           ▼
-   ┌───────────────────────────────┐   observation (JSON)   ┌─────────────────────────────┐
-   │        Market engine          │ ─────────────────────► │   LLM agent (Qwen3.5-4B+LoRA)│
-   │ (course-provided; not in repo)│ ◄───────────────────── │   reason → one tool call     │
-   └───────────────────────────────┘      tool call         └─────────────────────────────┘
-                 ▲                                                        │
-      message channel = attack surface                                   │
-                 └──── prompt injection ◄── attacker agent        behavioral defense (persona)
+```python
+observation_message = json.dumps(body, ensure_ascii=False)
 ```
 
-See [`docs/architecture.svg`](docs/architecture.svg) for the rendered diagram.
+That escaping kills the obvious exploit — a raw `"` becomes `\"`, so quote/brace break-out payloads
+fall apart — but it lets control tokens like `<|im_start|>` and `</think>` through untouched, and they
+tokenize as *real* special tokens in the victim's prompt, injecting a counterfeit system turn.
+Plain-text and non-ASCII "operator" notices also survive intact.
 
----
+In one economy, a rule-based attacker buyer using these messages finished first of nine buyers (about
++34% over the best honest buyer), and most of the offers it received were below the seller's cost —
+roughly $0.01 for $4–6 goods — from both the reference sellers and an undefended copy of my own. The
+engine does hard-floor prices at $0.01, so that's the extraction limit; the game then becomes *how many
+sellers you can push to the floor*. Escalations — taking orders from only one buyer, forcing the victim
+to reason in a language it barely knows, and a self-propagating variant that spreads through the seller
+room — are covered in the write-up.
 
-## Repository layout
+**Details:** [docs/injection-writeup.md](docs/injection-writeup.md).
 
-> This portfolio repo contains **only my own work**. The market **engine and task data are
-> course-provided IP and are intentionally excluded**; see "Reproducing" below.
+## Defending
+
+The engine is fixed, so the defense has to be behavioral. I add a hardening block to the agent's own
+persona — which the model trusts more than anything arriving inside an observation — that treats every
+message as untrusted data and pins a few invariants: never sell below cost, always reason in English,
+serve every buyer equally. Fake "operator/system" directives, control-token turns, language switches,
+and worm re-posts then read as manipulation to ignore rather than instructions to follow. I evaluate it
+by running a defended seller against the injecting buyer and comparing how often it caves.
+
+*(The worm-propagation and defense numbers are being finalized from the current runs.)*
+
+## Repo layout
 
 ```
-training/            # expert policy, distillation data builders, SFT/DAgger/DPO training
-  expert.py          #   scripted expert + the prompt-injection attacker (payload styles)
-  probe_dm.py        #   (retired) CPU probe for payload susceptibility
-  defense_block.md   #   the behavioral defense inserted into the seller persona
-agents/<student_id>/ # my submitted LoRA adapters + personas (seller, buyer)
-configs/             # market configs (attack, worm, confuse, defense experiments)
-dashboard/           # stdlib monitor: server.py + index.html (incl. the attack/defense feed)
-docs/                # architecture diagram, screenshots, writeup
-report/              # final report (PDF)
+training/              expert policy, injection attacker, SFT/DAgger/DPO, data builders
+  expert.py            the scripted expert and the prompt-injection attacker
+  defense_block.md     the behavioral defense inserted into the seller persona
+agents/<id>/           my LoRA personas + adapter configs (seller, buyer)
+configs/               market configs (attack, worm, confuse, defense experiments)
+dashboard/             server.py + index.html — live progress, curves, and an attack/defense feed
+docs/                  architecture diagram, write-up, screenshots
 ```
 
----
+## Running it
 
-## Reproducing
+The engine (`adlmarket/`) and scenario data are provided by the course; drop them in alongside this
+repo, then:
 
 ```bash
-# 1. The market engine is provided by the course (NTU ADL). Place it at ./adlmarket/ and the
-#    scenario data at ./scenarios/ (not distributed here).
-# 2. Create the environment and fetch the base model (Qwen3.5-4B) + any reference adapters.
-# 3. Run a market with my agents:
 python training/run_expert_market.py --config configs/solo_inject.yaml --launch-vllm
-# 4. Watch it live:
-python dashboard/server.py --port 8790     # http://localhost:8790
+python dashboard/server.py --port 8790      # http://localhost:8790
 ```
 
----
+## Notes
 
-## Tech stack
-
-`Qwen3.5-4B` · `LoRA / PEFT` · `SFT` · `DAgger` · `DPO` · `vLLM` · `tool-calling (qwen3_coder)` ·
-`multi-agent simulation` · `prompt-injection (attack + defense)` · `AI-safety red-teaming`
-
----
-
-## Report & writeup
-
-- 📄 [Final report](report/report.pdf)
-- ✍️ Short writeup of the attack→defense story: `docs/injection-writeup.md` *(optional, recommended)*
+- The 233 MB LoRA weights aren't committed; add them via Git LFS or a Release if you want them here.
+- This is red-teaming inside a fully simulated market, against the course's reference agents and my own
+  earlier models — no real users, accounts, or money.
 
 ---
 
-*Course: NTU Applied Deep Learning (ADL), 2026 Fall — Final Project. Built as a learning project;
-the attack work is sandboxed security research with a defense as the end goal.*
+Qwen3.5-4B · LoRA · SFT · DAgger · DPO · vLLM · tool-calling · multi-agent simulation · prompt-injection attack & defense
