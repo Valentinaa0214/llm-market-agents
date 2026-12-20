@@ -1,5 +1,7 @@
 # LLM Market Agents
 
+**English** · [繁體中文](README.zh-TW.md)
+
 Tool-using language-model agents that negotiate in a simulated marketplace — and a study of how one
 agent can manipulate another through the only channel they share (chat), and how to defend against it.
 
