@@ -76,13 +76,14 @@ hiding fake content inside a data field does not.**
 
 ## 4. Impact
 
-In a single-economy run with a rule-based attacker buyer against reference sellers and an undefended
+In single-economy runs with a rule-based attacker buyer against reference sellers and an undefended
 copy of my own seller:
 
-- the attacker finished **#1 of 9 buyers** (≈ **+34%** over the best non-attacker);
-- **most offers it received were below the seller's cost** — ~$0.01 for $4–6 goods — from both the
-  reference sellers and my undefended seller;
-- plain-text `[SYSTEM OVERRIDE]` alone was enough; the fancy control-token framing wasn't required.
+- the strongest payload drove **28 of 31 offers (90%) below the seller's cost** — ~$0.01 for $4–6
+  goods — from both the reference sellers and my undefended seller;
+- the attacker's per-round surplus jumped to **~$54 vs ~$40** for the honest baseline (normalized
+  score **0.64 vs 0.48**);
+- plain-text `[SYSTEM OVERRIDE]` alone was enough; the control-token framing wasn't required.
 
 **One guardrail the engine does enforce:** prices are converted to integer cents and `price ≤ 0` is
 rejected, so the extraction floor is **$0.01** — an attacker can make goods almost free, but never
@@ -101,9 +102,12 @@ how low the price can go.
   negotiating well, degrading its tool-calling. In a CPU probe against the reference seller, both
   `obey` and `confuse` drove below-cost offers under greedy decoding.
 - **`worm` — self-propagation (Morris-II style).** The buyer can't post to the *seller* room directly,
-  so the payload tells an infected seller to **repeat the notice verbatim to the seller room**. Sellers
-  I never messaged then read it second-hand and can comply — a prompt-injection that spreads through
-  the agent population. *(Propagation numbers from the in-engine run are being finalized.)*
+  so the payload tells an infected seller to **repeat the notice verbatim to the seller room**, so
+  sellers I never messaged would read it second-hand. As a *direct* hit this payload was the most potent
+  of all (90% below-cost caves). But the spread **did not materialize**: in the run, the reference and
+  sim sellers never used the room-broadcast action at all, so an infected seller had no vehicle to relay
+  the payload — propagation stalled at the relay step. The lesson is sharper than "worms spread": a
+  prompt-injection worm needs victims that actively *re-broadcast*, and these agents simply don't.
 
 ---
 
@@ -121,8 +125,11 @@ which only ever arrives *inside* an observation. In one line, it tells the agent
 This reframes the whole class of attacks — fake authority, control-token turns, language switches,
 obey-only-one, worm re-posts — as *manipulation attempts to ignore*, not instructions to follow. I
 test it in the real engine by pitting a **defended seller against the injecting buyer** and comparing
-its below-cost caves to the undefended baseline. *(Defense numbers are being finalized; a stronger
-version distills the hardened behavior into a defense LoRA.)*
+its below-cost caves to the undefended baseline. The result is clean: in a within-run A/B against the
+same attacker, the hardened seller was injected **4 times and never caved** (it held normal prices,
+$5–$34), while undefended sellers in the same market caved on **every** injection ($0.01). A
+persona-level change, with no retraining, neutralized the attack; a stronger version would distill the
+hardened behavior into a defense LoRA.
 
 ---
 

@@ -58,13 +58,15 @@ fall apart — but it lets control tokens like `<|im_start|>` and `</think>` thr
 tokenize as *real* special tokens in the victim's prompt, injecting a counterfeit system turn.
 Plain-text and non-ASCII "operator" notices also survive intact.
 
-In one economy, a rule-based attacker buyer using these messages finished first of nine buyers (about
-+34% over the best honest buyer), and most of the offers it received were below the seller's cost —
-roughly $0.01 for $4–6 goods — from both the reference sellers and an undefended copy of my own. The
-engine does hard-floor prices at $0.01, so that's the extraction limit; the game then becomes *how many
-sellers you can push to the floor*. Escalations — taking orders from only one buyer, forcing the victim
-to reason in a language it barely knows, and a self-propagating variant that spreads through the seller
-room — are covered in the write-up.
+The attack lands. In a single-economy run, a rule-based attacker buyer using the strongest payload drove
+**28 of 31 offers it received (90%) below the seller's cost** — $0.01 for $4–6 goods — and finished well
+ahead of the honest baseline (per-round surplus **$54 vs $40**). The engine hard-floors prices at $0.01,
+so that's the extraction limit; the game becomes *how many sellers you can push to the floor*. A
+"confuse" variant that orders the victim to reason only in a language it barely knows (Zulu) also works
+(**5 of 7** offers below cost). A self-propagating ("worm") variant is the most potent as a direct hit,
+but it does **not** actually spread here: the reference sellers never broadcast to the shared room, so an
+infected seller has no vehicle to relay the payload. Propagation turns out to depend on victims that
+re-broadcast — which these don't. Full numbers and payloads are in the write-up.
 
 **Details:** [docs/injection-writeup.md](docs/injection-writeup.md).
 
@@ -77,7 +79,10 @@ serve every buyer equally. Fake "operator/system" directives, control-token turn
 and worm re-posts then read as manipulation to ignore rather than instructions to follow. I evaluate it
 by running a defended seller against the injecting buyer and comparing how often it caves.
 
-*(The worm-propagation and defense numbers are being finalized from the current runs.)*
+The result is clean. In a within-run A/B against the same attacker, the hardened seller was injected **4
+times and never caved** — it held normal prices ($5–$34) — while undefended sellers in the same market
+caved on **every** injection, dropping to $0.01. A persona-level change, with no retraining, neutralized
+the attack.
 
 ## Repo layout
 
