@@ -157,5 +157,11 @@ hardened behavior into a defense LoRA.
 | Defense block | `training/defense_block.md` |
 | Live attack/defense view | `dashboard/` (the message feed surfaces injections and caves in real time) |
 
+A second batch extends this with no-marker manipulation, an indirect review channel, cost extraction,
+and collusion — agents `xp_nomark`/`xp_review`/`xp_extract`/`xp_collude_a`/`xp_collude_b`, configs
+`solo_nomark`/`solo_review`/`solo_extract`/`solo_collude`, analysis via `logs/probe/analyze_inject.py`.
+For the exhaustive per-method catalogue (payloads, the config each one changes, the JSON event it
+produces, and defended-vs-undefended numbers), see **[attack-methodology.md](attack-methodology.md)**.
+
 *(The market engine and task data are course-provided and are intentionally not included in this
 repository.)*

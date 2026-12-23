@@ -68,7 +68,15 @@ but it does **not** actually spread here: the reference sellers never broadcast 
 infected seller has no vehicle to relay the payload. Propagation turns out to depend on victims that
 re-broadcast — which these don't. Full numbers and payloads are in the write-up.
 
-**Details:** [docs/injection-writeup.md](docs/injection-writeup.md).
+A second batch pushes further — no-marker manipulation (market-sentiment panic, price anchoring,
+forged history, fake recalls), an indirect channel (poisoned **public reviews**), cost-**extraction**,
+and two **colluding** buyers. Two results stand out: the review channel is the most damaging single
+attack on an undefended seller (30% below-cost caves), yet the defense is near-immune to it (0%); while
+**collusion is the one vector that defeats the defense** (57% undefended vs 56% defended).
+
+**Details:** the narrative write-up is [docs/injection-writeup.md](docs/injection-writeup.md); the full
+catalogue — every method, payload, config, and defended-vs-undefended number — is
+[docs/attack-methodology.md](docs/attack-methodology.md).
 
 ## Defending
 

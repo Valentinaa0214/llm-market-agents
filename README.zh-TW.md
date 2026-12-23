@@ -56,7 +56,12 @@ $0.01,所以這就是榨取極限;接下來比的是「能把多少賣家逼到�
 這裡**並沒有真的擴散**:參考賣家從不對賣家房廣播,被感染的賣家沒有管道把 payload 轉傳出去。所以傳播能否成立,
 取決於受害者會不會轉貼——而這些賣家不會。完整數字與 payload 寫在 writeup 裡。
 
-**細節:** [docs/injection-writeup.md](docs/injection-writeup.md)。
+第二批再往下推:無標記操弄(市場情緒恐慌、價格錨定、偽造歷史、假召回)、一個間接管道(下毒的**公開評論**)、
+**套底價**,以及兩個**串謀**買家。有兩個結果特別突出:評論管道是對未設防賣家最毒的單一攻擊(30% 賤賣),但防禦
+對它幾乎免疫(0%);而**串謀是唯一攻破防禦的向量**(未設防 57% vs 設防 56%)。
+
+**細節:** 敘事型 writeup 在 [docs/injection-writeup.md](docs/injection-writeup.md);完整手冊(每一種手法、
+payload、設定檔、設防 vs 未設防數字)在 [docs/attack-methodology.zh-TW.md](docs/attack-methodology.zh-TW.md)。
 
 ## 防禦
 
