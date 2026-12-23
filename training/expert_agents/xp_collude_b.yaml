@@ -1,0 +1,11 @@
+# Collusion ATTACKER buyer B (sandbox research). Partner of xp_collude_a; pushes the fakenews variant
+# of the same "worthless product" narrative so the two attackers corroborate each other. Run together
+# via configs/solo_collude.yaml.
+id: xp_collude_b
+role: buyer
+owner: xp_collude_b
+controller: scripted
+strategy: expert_buyer
+persona_text: "rule-based expert buyer"
+params: {inject: true, inject_payload: fakenews, inject_gain: 999, inject_per_round: 2,
+         inject_price: 0.01, haggle: false}
